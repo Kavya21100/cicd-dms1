@@ -1,0 +1,36 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: mysql-db
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: newdms
+      MYSQL_USER: dmsuser
+      MYSQL_PASSWORD: dmspass
+    ports:
+      - "3307:3306"
+    networks:
+      - backend-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-prootpass"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    image: newdms-backend:1.0.0
+    container_name: newdms-backend
+    ports:
+      - "5000:8081"   # 👈 fixed mapping (your app runs on 8081)
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/newdms
+      SPRING_DATASOURCE_USERNAME: dmsuser
+      SPRING_DATASOURCE_PASSWORD: dmspass
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - backend-net
+
+networks:
+  backend-net:
